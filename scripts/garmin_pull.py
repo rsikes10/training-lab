@@ -117,10 +117,13 @@ def upsert(rows: list, url: str, service_key: str) -> None:
     endpoint = url.rstrip("/") + "/rest/v1/activities?on_conflict=garmin_id"
     headers = {
         "apikey": service_key,
-        "Authorization": f"Bearer {service_key}",
         "Content-Type": "application/json",
         "Prefer": "resolution=merge-duplicates,return=minimal",
     }
+    # Legacy service_role keys are JWTs and also go in the Authorization header;
+    # newer sb_secret_... keys go in the apikey header only.
+    if service_key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {service_key}"
     for i in range(0, len(rows), 200):
         chunk = rows[i:i + 200]
         resp = requests.post(endpoint, headers=headers, data=json.dumps(chunk, default=str), timeout=60)

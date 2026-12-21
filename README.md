@@ -29,7 +29,7 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 |---|---|
 | `GARMIN_API_KEY` | Garmin Connect (web) → Settings → Personal API Key → Create Key |
 | `SUPABASE_URL` | Project URL from Supabase |
-| `SUPABASE_SERVICE_KEY` | Supabase → Project Settings → API → **service_role** key (secret!) |
+| `SUPABASE_SERVICE_KEY` | Supabase → Project Settings → API Keys → the **secret** key (`sb_secret_...`) or legacy **service_role** key |
 | `OWNER_ID` | Your user UID from Supabase |
 
 Then **Actions → Garmin pull → Run workflow**, with `days` = `365` for a first backfill. After that it runs daily on its own (around 3 AM Chicago time).
