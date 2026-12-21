@@ -81,3 +81,10 @@ begin
       'create policy owner_all on public.%I for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid())', t);
   end loop;
 end $$;
+
+-- API access. Row level security above still limits every row to its owner;
+-- these grants only let the website (signed in) and the Garmin job reach the tables.
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on public.activities, public.lift_sets, public.bodyweight, public.posts to authenticated;
+grant all on public.activities, public.lift_sets, public.bodyweight, public.posts to service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
