@@ -22,6 +22,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import sys
 import time
 
@@ -111,10 +112,28 @@ def to_row(a: dict, owner: str) -> dict:
     }
 
 
+def normalize_supabase_url(url: str) -> str:
+    """Accept common copy-paste variants and return https://<ref>.supabase.co"""
+    url = url.strip().rstrip("/")
+    m = re.search(r"supabase\.com/dashboard/project/([a-z0-9]+)", url)
+    if m:  # a dashboard link was pasted instead of the API URL
+        return f"https://{m.group(1)}.supabase.co"
+    url = re.sub(r"/(rest|auth)/v1.*$", "", url)
+    if url.startswith("http://"):
+        url = "https://" + url[len("http://"):]
+    if not url.startswith("https://"):
+        url = "https://" + url
+    return url
+
+
 def upsert(rows: list, url: str, service_key: str) -> None:
     if not rows:
         return
-    endpoint = url.rstrip("/") + "/rest/v1/activities?on_conflict=garmin_id"
+    base = normalize_supabase_url(url)
+    host = base.split("//", 1)[1]
+    if not host.endswith(".supabase.co"):
+        print(f"Warning: SUPABASE_URL host is {host!r}; expected something like abcd1234.supabase.co")
+    endpoint = base + "/rest/v1/activities?on_conflict=garmin_id"
     headers = {
         "apikey": service_key,
         "Content-Type": "application/json",
@@ -128,7 +147,7 @@ def upsert(rows: list, url: str, service_key: str) -> None:
         chunk = rows[i:i + 200]
         resp = requests.post(endpoint, headers=headers, data=json.dumps(chunk, default=str), timeout=60)
         if resp.status_code not in (200, 201, 204):
-            sys.exit(f"Supabase upsert failed: HTTP {resp.status_code} {resp.text[:300]}")
+            sys.exit(f"Supabase upsert to {host} failed: HTTP {resp.status_code} {resp.text[:300]}")
 
 
 def main() -> None:
