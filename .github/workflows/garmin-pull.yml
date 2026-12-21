@@ -1,0 +1,31 @@
+name: Garmin pull
+
+# Daily at 9:17 UTC (3:17 AM Chicago standard time). Calls Garmin and Supabase only, no CBBD.
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Days back to pull (use 365 for a first backfill)"
+        required: false
+        default: "14"
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/requirements.txt
+      - name: Pull activities
+        env:
+          GARMIN_API_KEY: ${{ secrets.GARMIN_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          OWNER_ID: ${{ secrets.OWNER_ID }}
+          DAYS: ${{ github.event.inputs.days || '14' }}
+        run: python scripts/garmin_pull.py --days "$DAYS"

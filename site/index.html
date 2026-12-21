@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E1014">
+<title>TrainingLab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="gate" hidden></div>
+<div id="app" hidden>
+  <header class="top">
+    <div class="top-in">
+      <div class="logo">Training<span class="lime">Lab</span></div>
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+        <button class="tab" role="tab" data-tab="lifting" aria-selected="false">Lifting</button>
+        <button class="tab" role="tab" data-tab="running" aria-selected="false">Running</button>
+      </nav>
+      <span id="demo-badge" class="chip" hidden>Demo data</span>
+      <a class="btn btn-light" href="log.html">+ Log a set</a>
+      <button class="btn" type="button" onclick="signOut()">Sign out</button>
+    </div>
+  </header>
+
+  <!-- OVERVIEW -->
+  <main id="overview" role="tabpanel">
+    <div>
+      <h1 style="font-size:36px" id="ov-title">This week</h1>
+      <p class="muted" id="ov-sub" style="margin:4px 0 0"></p>
+    </div>
+    <section class="kpis" id="ov-kpis"></section>
+    <section class="card">
+      <h2>Fitness, fatigue &amp; form</h2>
+      <p class="sub">Lifts and runs share one unit: effort (RPE) × minutes. Last 90 days.</p>
+      <div class="chart"><canvas id="ch-pmc" aria-label="Fitness and fatigue over 90 days" role="img"></canvas></div>
+      <p class="sub" style="margin:14px 0 4px">Form (positive = fresh, negative = carrying fatigue)</p>
+      <div class="chart short"><canvas id="ch-form" aria-label="Daily form" role="img"></canvas></div>
+    </section>
+    <div class="row">
+      <section class="card grow">
+        <h2>Consistency</h2>
+        <p class="sub" id="heat-sub"></p>
+        <div class="heat" id="heat" role="img" aria-label="Calendar of training days"></div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:14px;color:var(--muted);font-size:12px">Less
+          <span class="c lv0" style="width:12px;height:12px;border-radius:3px"></span><span class="c lv1" style="width:12px;height:12px;border-radius:3px"></span><span class="c lv2" style="width:12px;height:12px;border-radius:3px"></span><span class="c lv3" style="width:12px;height:12px;border-radius:3px"></span><span class="c lv4" style="width:12px;height:12px;border-radius:3px"></span>More</div>
+      </section>
+      <section class="card side">
+        <h2>Load ramp</h2>
+        <p class="sub">Last 7 days vs last 28 days. 0.8–1.3 is the safe zone; above 1.5 is a red flag.</p>
+        <div id="acwr" style="font:600 48px 'Space Grotesk',sans-serif"></div>
+        <div id="acwr-note" class="muted"></div>
+      </section>
+    </div>
+    <section class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px">
+        <h2>Recent sessions</h2><span class="muted" style="font-size:13px">Score+: 100 = your average session</span>
+      </div>
+      <div class="scroll" id="sessions"></div>
+    </section>
+  </main>
+
+  <!-- LIFTING -->
+  <main id="lifting" role="tabpanel" hidden>
+    <h1 style="font-size:36px">Lifting</h1>
+    <section class="kpis" id="lf-kpis"></section>
+    <section class="card">
+      <h2>Estimated 1RM trend</h2>
+      <p class="sub">Best Epley estimate each week, so a heavy set of 5 counts as much as a true max.</p>
+      <div class="chart" style="height:280px"><canvas id="ch-e1rm" role="img" aria-label="Estimated one-rep max by week"></canvas></div>
+    </section>
+    <div class="row">
+      <section class="card grow">
+        <h2>Hard sets per muscle, last 7 days</h2>
+        <p class="sub">Sets at RPE 7+. Shaded band is the 10–20 set target.</p>
+        <div id="muscles"></div>
+      </section>
+      <section class="card side">
+        <h2>Intensity mix</h2>
+        <p class="sub">Working sets by % of current e1RM, last 4 weeks</p>
+        <div class="chart" style="height:200px"><canvas id="ch-int" role="img" aria-label="Share of sets by intensity"></canvas></div>
+      </section>
+    </div>
+    <section class="card">
+      <h2 style="margin-bottom:8px">PR board</h2>
+      <p class="sub">Best weight for exactly that many reps · lime = set in the last 30 days</p>
+      <div class="scroll" id="prs"></div>
+    </section>
+  </main>
+
+  <!-- RUNNING -->
+  <main id="running" role="tabpanel" hidden>
+    <h1 style="font-size:36px">Running</h1>
+    <section class="kpis" id="rn-kpis"></section>
+    <div class="row">
+      <section class="card grow">
+        <h2>Weekly mileage</h2>
+        <p class="sub">12 weeks · bright = long run</p>
+        <div class="chart"><canvas id="ch-miles" role="img" aria-label="Miles per week"></canvas></div>
+      </section>
+      <section class="card side">
+        <h2>Time in heart-rate zone</h2>
+        <p class="sub">Last 30 days of runs · most time should be Z1–Z2</p>
+        <div id="zones"></div>
+      </section>
+    </div>
+    <section class="card">
+      <h2>Aerobic efficiency</h2>
+      <p class="sub" id="eff-sub"></p>
+      <div class="chart" style="height:200px"><canvas id="ch-eff" role="img" aria-label="Aerobic efficiency trend"></canvas></div>
+    </section>
+    <div class="row">
+      <section class="card side">
+        <h2 style="margin-bottom:8px">Race predictions</h2>
+        <p class="sub" id="race-sub"></p>
+        <div id="races"></div>
+      </section>
+      <section class="card grow">
+        <h2 style="margin-bottom:8px">Recent runs</h2>
+        <div class="scroll" id="runs"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

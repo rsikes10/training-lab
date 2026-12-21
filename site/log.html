@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E1014">
+<title>Log a set · TrainingLab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="gate" hidden></div>
+<div id="app" hidden>
+  <div class="log">
+    <div class="log-head">
+      <a class="btn" href="index.html" aria-label="Back to dashboard">←</a>
+      <span class="muted" id="today"></span>
+      <button class="btn" type="button" onclick="signOut()">Sign out</button>
+    </div>
+
+    <div>
+      <label for="session">Session name</label>
+      <input id="session" placeholder="Lower A" autocomplete="off">
+    </div>
+
+    <section class="card" style="display:flex;flex-direction:column;gap:14px;padding:16px">
+      <div>
+        <label for="exercise">Exercise</label>
+        <input id="exercise" list="exercise-list" placeholder="Back squat" autocomplete="off">
+        <datalist id="exercise-list"></datalist>
+        <div id="last" class="muted" style="font-size:12px;margin-top:6px"></div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <div style="flex:1">
+          <label for="weight">Weight (lb)</label>
+          <div class="stepper">
+            <button type="button" data-step="weight:-5" aria-label="Decrease weight by 5">−</button>
+            <input id="weight" type="number" inputmode="decimal" step="2.5" min="0" value="135">
+            <button type="button" data-step="weight:5" aria-label="Increase weight by 5">+</button>
+          </div>
+        </div>
+        <div style="width:140px">
+          <label for="reps">Reps</label>
+          <div class="stepper">
+            <button type="button" data-step="reps:-1" aria-label="Decrease reps">−</button>
+            <input id="reps" type="number" inputmode="numeric" step="1" min="1" value="5">
+            <button type="button" data-step="reps:1" aria-label="Increase reps">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between"><label>How hard? (RPE)</label><span id="rpe-hint" class="muted" style="font-size:12px"></span></div>
+        <div class="rpe" role="group" aria-label="RPE" id="rpe"></div>
+      </div>
+
+      <button class="logbtn" id="log-btn" type="button">Log set</button>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:8px">
+      <h2 style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-family:Inter,sans-serif">Today</h2>
+      <div id="sets" style="display:flex;flex-direction:column;gap:8px"></div>
+    </section>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/metrics.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/log.js"></script>
+</body>
+</html>
