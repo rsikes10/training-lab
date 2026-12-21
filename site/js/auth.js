@@ -30,23 +30,36 @@
     }
     const el = card(`
       <h1>Training<span class="lime">Lab</span></h1>
-      <p class="muted">Private. Sign in with the email you added in Supabase and we'll send you a link.</p>
+      <p class="muted">Private. Sign in with the account you added in Supabase.</p>
       <form id="signin">
         <label for="email">Email</label>
-        <input id="email" type="email" autocomplete="email" required>
-        <button class="btn btn-primary" type="submit">Email me a sign-in link</button>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password">
+        <button class="btn btn-primary" type="submit">Sign in</button>
+        <button class="btn" type="button" id="magic">Email me a sign-in link instead</button>
       </form>
       <p id="signin-msg" class="muted" role="status"></p>`);
+    const msg = el.querySelector('#signin-msg');
+    const email = () => el.querySelector('#email').value.trim();
     el.querySelector('#signin').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const email = el.querySelector('#email').value.trim();
-      const msg = el.querySelector('#signin-msg');
+      const password = el.querySelector('#password').value;
+      if (!password) { msg.textContent = 'Enter your password, or use the email link.'; return; }
+      msg.textContent = 'Signing in…';
+      const { error } = await sb.auth.signInWithPassword({ email: email(), password });
+      if (error) msg.textContent = `Couldn't sign in: ${error.message}`;
+    });
+    el.querySelector('#magic').addEventListener('click', async () => {
+      if (!email()) { msg.textContent = 'Enter your email first.'; return; }
       msg.textContent = 'Sending…';
       const { error } = await sb.auth.signInWithOtp({
-        email,
+        email: email(),
         options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false },
       });
-      msg.textContent = error ? `Couldn't send: ${error.message}` : 'Check your email for the sign-in link.';
+      msg.textContent = error
+        ? (/rate limit/i.test(error.message) ? 'Too many sign-in emails this hour. Use your password, or try again in about an hour.' : `Couldn't send: ${error.message}`)
+        : 'Check your email for the sign-in link.';
     });
     sb.auth.onAuthStateChange((_evt, session) => { if (session) location.reload(); });
   };
