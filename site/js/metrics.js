@@ -216,7 +216,8 @@
   // Session Score+: session load vs your average session load over the window (100 = average)
   function scorePlus(sessions, today = new Date(), windowDays = 90) {
     const recent = sessions.filter((s) => daysBetween(s.date, today) < windowDays);
-    const avg = mean(recent.map((s) => s.load));
+    // fall back to all sessions when the recent window is empty (e.g. after a long break)
+    const avg = mean((recent.length >= 3 ? recent : sessions).map((s) => s.load));
     return sessions.map((s) => ({ ...s, score: avg ? Math.round((s.load / avg) * 100) : null }));
   }
 
