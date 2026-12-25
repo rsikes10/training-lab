@@ -32,6 +32,8 @@ GARMIN_BASE = "https://personal.connectapi.garmin.com"
 TOKEN_URL = GARMIN_BASE + "/personalapitoken-service/personal-api/personal-api-key/token"
 SEARCH_URL = GARMIN_BASE + "/activitylist-service/activities/search/activities"
 PAGE_SIZE = 99  # API default and documented page size
+RETRY_STATUSES = {429, 500, 502, 503, 504}
+RETRY_WAITS = (10, 30, 60, 90)  # seconds between attempts
 
 
 def env(name: str) -> str:
@@ -41,10 +43,33 @@ def env(name: str) -> str:
     return value
 
 
+def garmin_request(method: str, url: str, what: str, **kwargs) -> requests.Response:
+    """Call Garmin, retrying temporary failures (timeouts, dropped connections, 429s, 5xx)."""
+    for wait in (*RETRY_WAITS, None):
+        try:
+            resp = requests.request(method, url, **kwargs)
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            problem = type(exc).__name__
+        else:
+            if resp.status_code == 200:
+                return resp
+            problem = f"HTTP {resp.status_code}"
+            if resp.status_code not in RETRY_STATUSES:
+                sys.exit(f"{what} failed: {problem} {resp.text[:300]}")
+        if wait is None:
+            sys.exit(
+                f"{what} failed: {problem} after {len(RETRY_WAITS) + 1} attempts. "
+                "Garmin looks temporarily unavailable; try again later."
+            )
+        print(f"{what}: {problem}, retrying in {wait}s", flush=True)
+        time.sleep(wait)
+
+
 def get_access_token(api_key: str) -> str:
-    resp = requests.post(TOKEN_URL, headers={"Authorization": f"ApiKey {api_key}"}, timeout=30)
-    if resp.status_code != 200:
-        sys.exit(f"Garmin token exchange failed: HTTP {resp.status_code} {resp.text[:300]}")
+    resp = garmin_request(
+        "POST", TOKEN_URL, "Garmin token exchange",
+        headers={"Authorization": f"ApiKey {api_key}"}, timeout=30,
+    )
     try:
         data = resp.json()
     except ValueError:
@@ -70,12 +95,10 @@ def fetch_activities(token: str, start: dt.date, end: dt.date) -> list:
             "endDate": end.isoformat(),
             "sortOrder": "asc",
         }
-        resp = requests.get(SEARCH_URL, headers=headers, params=params, timeout=60)
-        if resp.status_code == 429:
-            time.sleep(30)
-            continue
-        if resp.status_code != 200:
-            sys.exit(f"Garmin activity search failed: HTTP {resp.status_code} {resp.text[:300]}")
+        resp = garmin_request(
+            "GET", SEARCH_URL, "Garmin activity search",
+            headers=headers, params=params, timeout=60,
+        )
         page = resp.json() or []
         out.extend(page)
         if len(page) < PAGE_SIZE:
